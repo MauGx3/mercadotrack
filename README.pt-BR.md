@@ -151,6 +151,18 @@ node bin/list.mjs
 node bin/check.mjs        # uma passada única; ideal para cron
 ```
 
+Para exportar todo o histórico de preços de um item, troque o `7` pelo `id`
+interno exibido por `node bin/list.mjs`. O comando funciona também para itens
+pausados e requer Node.js 24 ou superior.
+
+```bash
+node --no-warnings bin/export.mjs 7
+```
+
+O comando escreve o JSON na saída padrão (stdout) e usa `MT_DB` quando a variável
+está definida. Um item sem observações gera uma lista `snapshots` vazia. A
+exportação omite as configurações de alertas e não permite restaurar o banco.
+
 Rodando via cron em vez do servidor:
 
 ```cron
