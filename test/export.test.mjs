@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -109,4 +109,57 @@ test('refuses missing database', (t) => {
     });
   `);
   assert.equal(existsSync(path), false);
+});
+
+function checkExport(path, args, status, stdout, stderr) {
+  const result = runNode(path, ['bin/export.mjs', ...args]);
+  assert.equal(result.status, status, result.stderr || result.stdout || result.signal);
+  assert.equal(result.stdout, stdout);
+  assert.equal(result.stderr, stderr);
+}
+
+test('prints only JSON', (t) => {
+  const path = fixture(t, `
+    ${insertItem}
+    ${insertOtherItem}
+    UPDATE items SET title = 'privado' WHERE id = 7;
+    INSERT INTO snapshots (id, item_id, ts, price, list_price, available, free_shipping, rating, reviews, source)
+    VALUES (11, 7, '2026-12-01T12:00:00.000Z', 129.9, NULL, 1, 0, NULL, NULL, 'demo'),
+           (14, 8, '2026-12-01T12:00:00.000Z', 29.9, NULL, 1, 0, NULL, NULL, 'demo');
+  `);
+  const expected = '{"item":{"id":7,"currency":"BRL"},"snapshots":[' +
+    '{"id":11,"ts":"2026-12-01T12:00:00.000Z","price":129.9,"list_price":null,' +
+    '"available":1,"free_shipping":0,"rating":null,"reviews":null,"source":"demo"}]}\n';
+
+  checkExport(path, ['7'], 0, expected, '');
+  const emptyPath = fixture(t, insertItem);
+  checkExport(emptyPath, ['7'], 0, '{"item":{"id":7,"currency":"BRL"},"snapshots":[]}\n', '');
+});
+
+test('rejects invalid ids', (t) => {
+  const path = fixture(t);
+  const usage = 'Uso: node --no-warnings bin/export.mjs ID\n';
+
+  for (const args of [[], ['7', '8'], ['0'], ['-1'], ['07'], ['7.5'], ['7x'], ['9007199254740992']]) {
+    checkExport(path, args, 2, '', usage);
+    assert.equal(existsSync(path), false);
+  }
+});
+
+test('reports unknown item', (t) => {
+  const path = fixture(t, insertItem);
+
+  checkExport(path, ['8'], 1, '', 'Item não encontrado. Confira o ID na lista.\n');
+});
+
+test('reports storage failure', (t) => {
+  const path = fixture(t);
+  const error = 'Não foi possível exportar o histórico. Verifique o banco e MT_DB.\n';
+
+  checkExport(path, ['7'], 1, '', error);
+  assert.equal(existsSync(path), false);
+
+  writeFileSync(path, 'broken');
+  checkExport(path, ['7'], 1, '', error);
+  assert.equal(readFileSync(path, 'utf8'), 'broken');
 });
