@@ -12,9 +12,11 @@ async function main(args) {
     return;
   }
 
-  const majorVersion = Number(process.versions.node.split('.')[0]);
-  if (majorVersion < 24) {
-    fail('Use Node.js 24 ou superior para exportar.');
+  // DatabaseSync's readOnly option arrived in 22.12.0 and 23.2.0. Older versions
+  // ignore it silently and would open the database for writing.
+  const [major, minor] = process.versions.node.split('.').map(Number);
+  if (major < 22 || (major === 22 && minor < 12) || (major === 23 && minor < 2)) {
+    fail('Use Node.js 22.12 ou superior (23.2 ou superior na linha 23) para exportar.');
     return;
   }
 

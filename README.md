@@ -111,8 +111,9 @@ npm run check          # one poll cycle, then exit
 ```
 
 To export one item's full price history, replace `7` with the internal `id`
-shown by `npm run list`. This works for paused items too and requires Node.js 24
-or later.
+shown by `npm run list`. This works for paused items too and requires Node.js
+22.12 or later (23.2 or later on the 23.x line). On 22.12, 23.2 and 23.3, also
+pass `--experimental-sqlite`.
 
 ```bash
 node --no-warnings bin/export.mjs 7

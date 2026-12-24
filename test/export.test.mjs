@@ -163,3 +163,28 @@ test('reports storage failure', (t) => {
   checkExport(path, ['7'], 1, '', error);
   assert.equal(readFileSync(path, 'utf8'), 'broken');
 });
+
+test('refuses Node versions that ignore readOnly', (t) => {
+  const path = fixture(t);
+  const refusal = 'Use Node.js 22.12 ou superior (23.2 ou superior na linha 23) para exportar.\n';
+  const failure = 'Não foi possível exportar o histórico. Verifique o banco e MT_DB.\n';
+
+  for (const [version, stderr] of [
+    ['22.5.0', refusal],
+    ['22.11.0', refusal],
+    ['22.12.0', failure],
+    ['23.1.0', refusal],
+    ['23.2.0', failure],
+    ['24.0.0', failure],
+  ]) {
+    const preload = `Object.defineProperty(process, 'versions', {
+      value: { ...process.versions, node: '${version}' },
+    });`;
+    const result = runNode(path, [
+      '--import', `data:text/javascript,${encodeURIComponent(preload)}`, 'bin/export.mjs', '7',
+    ]);
+    assert.equal(result.status, 1, version);
+    assert.equal(result.stderr, stderr, version);
+    assert.equal(existsSync(path), false, version);
+  }
+});
