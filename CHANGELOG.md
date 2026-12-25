@@ -17,6 +17,7 @@ change to it will be additive and announced here.
 - Documentation set: architecture, data model, sources, alerts, HTTP API,
   configuration, development guide, development history, roadmap.
 - Portuguese README (`README.pt-BR.md`) alongside the English one.
+- CLI command to export one tracked item's complete price history as JSON.
 
 ### Known issues
 
