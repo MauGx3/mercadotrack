@@ -177,7 +177,8 @@ If that does nothing, the problem is macOS, not the app.
 3. A bot cannot message a user who has never started a conversation with it —
    send it `/start` first.
 4. Failures are logged as `[notify] telegram failed: ...` and never thrown, so
-   check the server log rather than expecting an error in the UI.
+   check the server log rather than expecting an error in the UI. A message that
+   ends in `aborted due to timeout` means Telegram did not answer within 10 s.
 
 ---
 

@@ -233,6 +233,28 @@ curl -X POST https://api.mercadolibre.com/oauth/token \
   The new tokens are written back to `config.json` immediately so a restart does
   not force a re-auth.
 
+### When the API hangs
+
+Each `GET` is aborted after 15 s; Node itself gives up on a connection that never
+opens after 10 s. Either one counts as an error reply. When the main request gets
+no answer the lookup fails, so with `source: "auto"` the router falls back to the
+browser while there is still time in the poller's per-item limit. When only a
+secondary request (the catalog product's offers) gets none, the lookup goes on
+without it.
+
+The token refresh is different. Refresh tokens rotate, so aborting a refresh that
+the server already processed would lose the only valid one. Callers stop waiting
+after 15 s, but the request goes on in the background until it settles (Node's own
+`fetch` gives up at about 5 min). A late reply still saves the new tokens, and
+callers that arrive meanwhile join the same request.
+
+An open request keeps a Node process alive. What that means for each entry point:
+
+- `server.mjs` keeps running, so nothing changes. Stopping it drops the request.
+- `bin/check.mjs` ends with `process.exit()`, so it first waits up to 75 s for a
+  pending refresh, then exits and drops it.
+- `bin/add.mjs` prints its result, then stays until the refresh settles.
+
 ### When to prefer it
 
 - You poll many items and want to be a good citizen.
