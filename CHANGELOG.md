@@ -12,13 +12,6 @@ change to it will be additive and announced here.
 
 ## [Unreleased]
 
-### Added
-
-- Documentation set: architecture, data model, sources, alerts, HTTP API,
-  configuration, development guide, development history, roadmap.
-- Portuguese README (`README.pt-BR.md`) alongside the English one.
-- CLI command to export one tracked item's complete price history as JSON.
-
 ### Changed
 
 - `GET /api/items` and `npm run list` no longer load every snapshot. With 100
@@ -29,12 +22,16 @@ change to it will be additive and announced here.
   database file about 39% larger. **Stop the server before updating, then start
   it again:** old code still running while the index is built can fail to save a
   price with `database is locked`, and that sample is lost.
-
-### Fixed
-
 - Opening the database while another process writes to it, such as a cron
   `bin/check.mjs`, now waits up to 5 s instead of failing with
   `database is locked`.
+
+### Added
+
+- Documentation set: architecture, data model, sources, alerts, HTTP API,
+  configuration, development guide, development history, roadmap.
+- Portuguese README (`README.pt-BR.md`) alongside the English one.
+- CLI command to export one tracked item's complete price history as JSON.
 
 ### Known issues
 
