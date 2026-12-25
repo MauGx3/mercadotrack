@@ -17,6 +17,8 @@ change to it will be additive and announced here.
 - Documentation set: architecture, data model, sources, alerts, HTTP API,
   configuration, development guide, development history, roadmap.
 - Portuguese README (`README.pt-BR.md`) alongside the English one.
+- "Verificar tudo" shows each price in the watchlist as it is read, instead of
+  all of them when the whole check ends.
 
 ### Changed
 
@@ -34,6 +36,14 @@ change to it will be additive and announced here.
 - Opening the database while another process writes to it, such as a cron
   `bin/check.mjs`, now waits up to 5 s instead of failing with
   `database is locked`.
+- A refresh no longer overwrites the target price or drop alert while you are
+  editing it, nor any setting whose save is pending, and switching items right
+  after an edit saves it to the item you edited.
+- Clicking through items quickly no longer leaves one item's details on screen
+  while another is selected, where "Remover" would delete the selected one and
+  its history.
+- "Verificar tudo" during a check already in progress says so instead of showing
+  "undefined/undefined atualizados".
 
 ### Known issues
 

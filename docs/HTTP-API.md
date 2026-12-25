@@ -231,7 +231,15 @@ Runs the poller's `runOnce()` inline and returns the refreshed list:
 
 This request is **long-lived** — it holds until every item has been fetched,
 including the randomised 4–9 s gap between items. With 10 items that is over a
-minute. The UI shows a spinner and does not let you fire it twice.
+minute. The UI does not let you fire it twice, and re-reads `GET /api/items`
+about 5 s after each previous reply so prices show up as they are stored.
+
+If a cycle is already running (the scheduler's, for example), nothing is checked
+and the answer comes back at once, without the counts:
+
+```json
+{ "skipped": true, "reason": "already running", "items": [ …withStats… ] }
+```
 
 ---
 

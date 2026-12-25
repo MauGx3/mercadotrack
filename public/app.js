@@ -15,6 +15,11 @@ const state = {
   pollTimer: null,
 };
 
+/* Settings form: which item it shows, and whether an edit is still unsaved. */
+let settingsItemId = null;
+let saveTimer = null;
+let savesInFlight = 0;
+
 const brl = (v) =>
   v == null
     ? '—'
@@ -168,6 +173,8 @@ function escapeHtml(s) {
 /* -------------------------------- detail -------------------------------- */
 
 async function selectItem(id) {
+  // Before the new item's request, so the save cannot be overtaken by a re-read.
+  if (saveTimer && id !== settingsItemId) sendSettings();
   state.selectedId = id;
   renderWatchlist();
   $('#empty-state').classList.add('hidden');
@@ -175,10 +182,12 @@ async function selectItem(id) {
 
   try {
     const data = await api(`/api/items/${id}`);
+    // A late reply would show this item while the buttons act on the selected one.
+    if (id !== state.selectedId) return;
     state.detail = data;
     renderDetail(data.item, data.history);
   } catch (err) {
-    toast(err.message, 'error');
+    if (id === state.selectedId) toast(err.message, 'error');
   }
 }
 
@@ -239,11 +248,27 @@ function renderDetail(item, history) {
     )
     .join('');
 
-  $('#d-target').value = item.target_price ?? '';
-  $('#d-drop').value = item.drop_pct ?? '';
-  $('#d-active').checked = Boolean(item.active);
+  renderSettings(item);
 
   renderChart(history, item);
+}
+
+/** Fill the settings form, unless that would discard what the user is editing. */
+function renderSettings(item) {
+  const sameItem = item.id === settingsItemId;
+  if (sameItem && (saveTimer || savesInFlight)) return;
+  // An edit made while the next item was loading belongs to the item still shown.
+  if (saveTimer) sendSettings();
+  settingsItemId = item.id;
+
+  const fill = (input, value) => {
+    if (!sameItem || input !== document.activeElement) input.value = value ?? '';
+  };
+  fill($('#d-target'), item.target_price);
+  fill($('#d-drop'), item.drop_pct);
+  // Even with focus, which it keeps after a click: every save sends this box, so
+  // a stale tick would re-activate an item the server has paused.
+  $('#d-active').checked = Boolean(item.active);
 }
 
 /* --------------------------------- chart -------------------------------- */
@@ -577,6 +602,42 @@ $('#add-form').addEventListener('submit', async (e) => {
   }
 });
 
+const PROGRESS_MS = 5000;
+
+/**
+ * Re-read the watchlist while a full check runs: the server stores each price as
+ * it is read, but only answers check-all at the end. The next read is scheduled
+ * after the previous reply, so a slow server never has two in progress.
+ * Returns the function that stops it.
+ */
+function followProgress() {
+  let stopped = false;
+  let timer = null;
+
+  const read = async () => {
+    const before = state.items;
+    try {
+      const { items } = await api('/api/items');
+      if (stopped) return;
+      // If the list was reloaded meanwhile (an item was added or deleted, say),
+      // this reply may be older than what is shown.
+      if (state.items === before) {
+        state.items = items;
+        renderWatchlist();
+      }
+    } catch {
+      // Only a preview: check-all itself reports failures.
+    }
+    if (!stopped) timer = setTimeout(read, PROGRESS_MS);
+  };
+
+  timer = setTimeout(read, PROGRESS_MS);
+  return () => {
+    stopped = true;
+    clearTimeout(timer);
+  };
+}
+
 $('#btn-check-all').addEventListener('click', async (e) => {
   const btn = e.currentTarget;
   btn.disabled = true;
@@ -586,11 +647,22 @@ $('#btn-check-all').addEventListener('click', async (e) => {
   $('#status-text').textContent = 'verificando todos…';
 
   try {
-    const res = await api('/api/check-all', { method: 'POST' });
-    toast(
-      `${res.ok}/${res.total} atualizados${res.alerts ? ` · ${res.alerts} alerta(s)` : ''}`,
-      res.failed ? 'warn' : 'ok'
-    );
+    const stopFollowing = followProgress();
+    let res;
+    try {
+      res = await api('/api/check-all', { method: 'POST' });
+    } finally {
+      // Before the final refresh, so a late reply cannot replace newer items.
+      stopFollowing();
+    }
+    if (res.skipped) {
+      toast('Já há uma verificação em andamento. Tente de novo em alguns minutos.', 'warn');
+    } else {
+      toast(
+        `${res.ok}/${res.total} atualizados${res.alerts ? ` · ${res.alerts} alerta(s)` : ''}`,
+        res.failed ? 'warn' : 'ok'
+      );
+    }
     await loadItems();
     if (state.selectedId) selectItem(state.selectedId);
   } catch (err) {
@@ -620,28 +692,34 @@ $('#range-picker').addEventListener('click', (e) => {
 
 /* --- per-item settings (debounced save) --- */
 
-let saveTimer = null;
 function saveSettings() {
-  if (!state.selectedId) return;
+  if (settingsItemId == null) return;
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(async () => {
-    try {
-      const { item } = await api(`/api/items/${state.selectedId}`, {
-        method: 'PATCH',
-        body: {
-          targetPrice: $('#d-target').value,
-          dropPct: $('#d-drop').value,
-          active: $('#d-active').checked,
-        },
-      });
-      const idx = state.items.findIndex((i) => i.id === item.id);
-      if (idx >= 0) state.items[idx] = item;
-      renderWatchlist();
-      toast('Configurações salvas', 'ok', 1600);
-    } catch (err) {
-      toast(err.message, 'error');
-    }
-  }, 550);
+  saveTimer = setTimeout(sendSettings, 550);
+}
+
+async function sendSettings() {
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  savesInFlight++;
+  try {
+    const { item } = await api(`/api/items/${settingsItemId}`, {
+      method: 'PATCH',
+      body: {
+        targetPrice: $('#d-target').value,
+        dropPct: $('#d-drop').value,
+        active: $('#d-active').checked,
+      },
+    });
+    const idx = state.items.findIndex((i) => i.id === item.id);
+    if (idx >= 0) state.items[idx] = item;
+    renderWatchlist();
+    toast('Configurações salvas', 'ok', 1600);
+  } catch (err) {
+    toast(err.message, 'error');
+  } finally {
+    savesInFlight--;
+  }
 }
 
 ['#d-target', '#d-drop'].forEach((sel) =>

@@ -84,9 +84,10 @@ the all-time-low alert and the chart both depend on them.
 
 ### 7. Replace the long-lived `/api/check-all` request
 
-It holds the connection for over a minute with 10 items. Server-Sent Events would
-stream per-item progress and keep the UI honest about what is happening. Current
-behaviour (spinner, no double-fire) is correct but opaque.
+It holds the connection for over a minute with 10 items. The UI re-reads the
+watchlist while it waits, so prices do appear as they arrive, but it cannot say
+which item is being checked. Server-Sent Events would stream per-item progress
+without re-reading the whole list.
 
 ### 8. Remove the dynamic imports in `POST /api/items`
 

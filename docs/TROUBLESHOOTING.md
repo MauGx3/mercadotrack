@@ -146,7 +146,8 @@ nothing, a failure cannot be blamed on module resolution.
 ### `/api/check-all` hangs for a minute
 
 By design: it fetches every item with a randomised 4–9 s gap. With 10 items that
-is over a minute. It is not stuck; watch the server log for per-item lines.
+is over a minute. It is not stuck: in the UI, prices update in the watchlist while
+it runs.
 
 ---
 

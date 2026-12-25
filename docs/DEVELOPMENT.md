@@ -158,6 +158,9 @@ throwaway database.
 control. What matters: the error streak increments, the item deactivates at
 `maxErrorStreak`, and inactive items are skipped.
 
+**The client** — `test/app-check-all.test.mjs` runs the real `public/app.js` on a
+small DOM stub with mocked timers and a fake `fetch`.
+
 **The database** — every suite must run against `MT_DB=/tmp/whatever.db`.
 Never against `data/mercado.db`. `test/watchlist-stats.test.mjs` checks the
 watchlist numbers this way, against a plain JS computation.
