@@ -46,7 +46,8 @@ instructions.
 | Portuguese for user-facing text, English elsewhere | Established | [Conventions](DEVELOPMENT.md#conventions) | UI, alerts, CLI, API errors |
 | Tests use a throwaway database | Established | [Testing](DEVELOPMENT.md#testing) | Every suite |
 | Bug fixes need original-failure evidence; test identity rules | Established | Shared workflow contract (agent-engineering plugin) | Applies to this workflow |
-| Behavioral test-ID catalog and a `node:test` runner for pure modules | Proposed | No adoption decision | Project has no runner or tests; nothing implemented. Blocks nothing. |
+| Tests run on the built-in `node:test` | Established | [Testing](DEVELOPMENT.md#testing) | `test/*.test.mjs`; no `npm test` script |
+| Behavioral test-ID catalog | Proposed | No adoption decision | Nothing implemented. Blocks nothing. |
 | Stable rule IDs for the Ground rules (small standards index) | Proposed | No adoption decision | Keep rule text in `CONTRIBUTING.md`; IDs would live in an index. No IDs exist today, so none are assigned here. |
 | `docs/adr/` for future significant decisions | Proposed | No adoption decision | New decisions only; no backfill from the development history. |
 | Glossary kept separate from requirements | Accepted | [Glossary](GLOSSARY.md) | Factual terms drafted from inspected code; adds no rules. |
@@ -58,7 +59,7 @@ instructions.
 |---|---|
 | Purpose and architecture | Covered by [Architecture](ARCHITECTURE.md) |
 | Engineering standards | Covered, unnumbered; ID index is Proposed |
-| Verification | Gap: no tests, no runner, no CI. Manual procedure only. Scraper never run against live markup (Roadmap P0). |
+| Verification | Partial: `node --no-warnings --test 'test/*.test.mjs'` covers part of the code; no CI. The rest is the manual procedure. Scraper never run against live markup (Roadmap P0). |
 | Work and collaboration | Partial: commit format documented; no tracker (not required); PR conventions in the checklist |
 | Environment | Covered by Development docs; commands not re-run by setup |
 | Decisions and vocabulary | Prose history exists; glossary added; ADR folder Proposed |

@@ -15,7 +15,7 @@ if (!items.length) {
 const rows = items.map((i) => {
   const last = lastSnapshot(i.id);
   const stats = statsFor(i.id);
-  const median = medianPrice(i.id);
+  const median = medianPrice(i.id, stats.n);
   const delta = last?.price && median ? ((last.price - median) / median) * 100 : null;
   return {
     id: i.id,

@@ -14,5 +14,5 @@ requirements. Where a term has a fuller owner, follow the link.
 | Cooldown | Minimum gap between repeats of the same alert kind per item (`alertCooldownHours`, default 12). | `lib/alerts.mjs`, `lib/config.mjs` |
 | Target price | A per-item price at or below which the `target` alert fires (`target_price`). | `lib/alerts.mjs` |
 | Drop percentage | A per-item minimum fall versus the previous snapshot that fires `drop` (`drop_pct`). | `lib/alerts.mjs` |
-| Median | The median of an item's recorded positive prices, computed in JavaScript. | `lib/db.mjs` (`medianPrice`) |
+| Median | The median of an item's recorded positive prices. | `lib/db.mjs` (`medianPrice`) |
 | Deal score | How far today's price sits below the median, as a percentage clamped to -100..100. | `server.mjs` (`withStats`) |

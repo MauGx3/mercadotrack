@@ -18,6 +18,23 @@ change to it will be additive and announced here.
   configuration, development guide, development history, roadmap.
 - Portuguese README (`README.pt-BR.md`) alongside the English one.
 
+### Changed
+
+- `GET /api/items` and `npm run list` no longer load every snapshot. With 100
+  items and a year of hourly history the request drops from about 6 s to 0.3 s,
+  with the same JSON, and no longer holds up other requests for that long.
+- New index `idx_snap_item_price` on `snapshots`. No data changes. It is built on
+  the first start after updating (under a second at 876,000 rows) and makes the
+  database file about 39% larger. **Stop the server before updating, then start
+  it again:** old code still running while the index is built can fail to save a
+  price with `database is locked`, and that sample is lost.
+
+### Fixed
+
+- Opening the database while another process writes to it, such as a cron
+  `bin/check.mjs`, now waits up to 5 s instead of failing with
+  `database is locked`.
+
 ### Known issues
 
 - The browser adapter's JSON-LD and DOM extraction layers have not been executed

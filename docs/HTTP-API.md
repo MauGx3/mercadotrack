@@ -117,7 +117,7 @@ consistent between the list, the detail view and the alert messages.
 | `lastChecked` | newest snapshot `ts`, falling back to `last_checked` |
 | `stats.n` | count of snapshots with a usable price |
 | `stats.min/max/avg` | SQL aggregate over the same set |
-| `stats.median` | computed in JS (SQLite has no `MEDIAN`) |
+| `stats.median` | the middle price, or the mean of the middle two (SQLite has no `MEDIAN`) |
 | `stats.score` | `clamp((median - current) / median * 100, -100, 100)` |
 
 `score` is the whole point of the app in one number: **positive = today's price

@@ -185,7 +185,7 @@ If that does nothing, the problem is macOS, not the app.
 
 ### `database is locked`
 
-Another process holds a write lock — usually a second `server.mjs`, or a
+Another process held a write lock for more than 5 seconds — usually a second `server.mjs`, or a
 `sqlite3` session with an open transaction. Close it. WAL mode allows many
 readers and one writer, so concurrent reads are fine.
 

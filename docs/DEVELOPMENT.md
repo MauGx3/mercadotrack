@@ -99,8 +99,8 @@ file.
 Lodash, the feature probably does not belong here.
 
 **Comments explain *why*.** The code is short enough to read; what is not
-obvious is the reasoning — why the wait is 2500 ms, why the median is computed in
-JS, why `evaluate()` must run before `addSnapshot()`. Every non-obvious decision
+obvious is the reasoning — why the wait is 2500 ms, why the median reads
+only the middle rows, why `evaluate()` must run before `addSnapshot()`. Every non-obvious decision
 carries a comment. Do not add comments that restate the code.
 
 **Errors carry context.** `throw new Error('...')` must say what failed and, when
@@ -123,10 +123,15 @@ Mercado Livre Brasil.
 
 ## Testing
 
-There is no test runner in `package.json` — the project ships zero dev
-dependencies, and adding Jest/Vitest for five files felt wrong. The suites used
-during the build were standalone scripts run with plain `node`, and that pattern
-is worth keeping.
+The tests live in `test/*.test.mjs` and run on Node's built-in `node:test`, so
+the project still ships zero dev dependencies:
+
+```bash
+node --no-warnings --test 'test/*.test.mjs'
+```
+
+They cover only part of the code. The sections below say what is worth testing
+and how, covered yet or not.
 
 ### What to test, and how
 
@@ -154,7 +159,8 @@ control. What matters: the error streak increments, the item deactivates at
 `maxErrorStreak`, and inactive items are skipped.
 
 **The database** — every suite must run against `MT_DB=/tmp/whatever.db`.
-Never against `data/mercado.db`.
+Never against `data/mercado.db`. `test/watchlist-stats.test.mjs` checks the
+watchlist numbers this way, against a plain JS computation.
 
 ### Manual smoke test
 
@@ -288,6 +294,7 @@ poller: bound item fetches with a timeout so a hung browser cannot wedge a cycle
 
 ## Before opening a pull request
 
+- [ ] `node --no-warnings --test 'test/*.test.mjs'` passes
 - [ ] `npm start` serves all six smoke-test routes with `200`
 - [ ] `npm run seed` produces a chart with visible points
 - [ ] `parsePrice` / `parseTarget` / `evaluate` still pass their checks
