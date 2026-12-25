@@ -72,7 +72,7 @@ mercadotrack/
 │   ├── poller.mjs          the poll cycle and the scheduler
 │   ├── notify.mjs          desktop + Telegram delivery
 │   ├── mltarget.mjs        URL/id parsing
-│   ├── util.mjs            withTimeout, TimeoutError, sleep
+│   ├── util.mjs            withTimeout, TimeoutError, limits, sleep
 │   └── sources/
 │       ├── index.mjs       router
 │       ├── browser.mjs     Playwright adapter (+ parsePrice, searchProducts)

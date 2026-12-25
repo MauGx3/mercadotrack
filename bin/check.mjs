@@ -6,8 +6,9 @@
  */
 
 import { runOnce, state } from '../lib/poller.mjs';
-import { closeBrowser } from '../lib/sources/index.mjs';
+import { closeBrowser, pendingRefresh } from '../lib/sources/index.mjs';
 import { config } from '../lib/config.mjs';
+import { limits, withTimeout } from '../lib/util.mjs';
 
 const brl = (v) =>
   v == null ? '—' : new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
@@ -36,4 +37,16 @@ if (res.skipped) {
 }
 
 await closeBrowser();
+
+// process.exit() would kill a token refresh that is still in flight and could
+// lose the rotated refresh token, so give it a last, bounded chance to land:
+// 75 s, which with the 15 s already waited makes the 90 s (the item limit) it had before.
+const refresh = pendingRefresh();
+if (refresh) {
+  console.log(`[${stamp()}] aguardando a renovação do token da API…`);
+  await withTimeout(refresh, limits.refreshExitMs, 'renovação do token').catch((err) =>
+    console.warn(`[${stamp()}] token não renovado: ${err.message}`)
+  );
+}
+
 process.exit(res.failed > 0 && res.ok === 0 ? 1 : 0);

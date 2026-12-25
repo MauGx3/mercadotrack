@@ -134,7 +134,7 @@ runOnce({ notifyUser: true })
         │    ├─ addSnapshot(item.id, {…snap, ts})
         │    ├─ updateItem(id, {last_checked, last_error: null, error_streak: 0,
         │    │                  title: keep-if-set, image/seller: fill-if-empty})
-        │    └─ notify each alert (400 ms apart)
+        │    └─ notify each alert (400 ms apart, Telegram ≤ 10 s each)
         │
         │    on error:
         │    ├─ streak = error_streak + 1

@@ -18,6 +18,16 @@ change to it will be additive and announced here.
   configuration, development guide, development history, roadmap.
 - Portuguese README (`README.pt-BR.md`) alongside the English one.
 
+### Fixed
+
+- A service that accepts the connection and never answers no longer holds a poll
+  cycle. A Telegram message gives up after 10 s (was about 5 min per alert) and an
+  API request after 15 s, so with `source: "auto"` the browser fallback still
+  runs inside the item limit.
+- An OAuth token refresh is waited on for at most 15 s but never aborted: a late
+  reply still saves the new tokens, and simultaneous refreshes share one request.
+  `bin/check.mjs` waits up to 75 s more for a pending refresh before exiting.
+
 ### Known issues
 
 - The browser adapter's JSON-LD and DOM extraction layers have not been executed

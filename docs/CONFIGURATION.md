@@ -73,10 +73,13 @@ Raising it is always safe. Lowering it below ~2 s is how you get challenged.
 
 ### `timeoutSeconds`
 
-Budget for a single page load / API call. The poller adds 30 s of slack on top
+Budget for a single page load. The poller adds 30 s of slack on top
 (`ITEM_TIMEOUT_MS = timeoutSeconds * 1000 + 30_000`) so the timeout fires after
 the source's own internal wait, not during it. Without that slack, a slow page
 would be reported as a hard failure even though the source was about to succeed.
+
+Calls to other services have fixed limits, in `limits` in `lib/util.mjs`: 15 s per
+API request, 15 s waiting for an API token refresh, 10 s per Telegram message.
 
 ### `maxErrorStreak`
 
@@ -113,7 +116,8 @@ by messaging the bot and reading
 `https://api.telegram.org/bot<TOKEN>/getUpdates`.
 
 Telegram failures are logged, never thrown — a notification channel being down
-must not make the poll itself look failed.
+must not make the poll itself look failed. A message gets 10 s; after that it is
+given up and not retried. The alert is already stored, so it still shows in the UI.
 
 ### `ml.*`
 
@@ -121,6 +125,10 @@ OAuth credentials for the official API path. `tokenExpiresAt` is a **timestamp
 written back to `config.json`** by `saveConfig()` after every refresh, so a
 restart does not force a re-auth. The refresh happens 60 s before expiry to avoid
 racing it.
+
+A refresh that gets no answer is not aborted, because Mercado Livre may already
+have rotated the refresh token. See
+[`SOURCES.md`](SOURCES.md#when-the-api-hangs).
 
 ---
 
@@ -171,6 +179,7 @@ history — and the recommended first step in
 0 * * * * cd /path/to/mercadotrack && /usr/local/bin/node bin/check.mjs >> data/cron.log 2>&1
 ```
 
-`bin/check.mjs` runs exactly one cycle and exits, so it is safe under cron. Use
+`bin/check.mjs` runs exactly one cycle and exits, so it is safe under cron. (If an
+API token refresh is still pending, it waits up to 75 s for it before exiting.) Use
 either cron **or** the built-in scheduler, not both — two schedulers polling the
 same items doubles your request rate and your snapshot density.
