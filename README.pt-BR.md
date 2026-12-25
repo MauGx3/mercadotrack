@@ -225,9 +225,10 @@ cp data/mercado.db* ~/Backups/mercado-$(date +%F)/
 
 Ao encerrar, o servidor deixa tudo em `mercado.db`. Se `mercado.db-wal` e
 `mercado.db-shm` ainda existirem, outro processo está com o banco aberto (um
-`bin/check.mjs` do cron) ou foi interrompido à força. Eles guardam os preços mais
-recentes, então copie-os também; o `*` acima já faz isso. Ao restaurar, mantenha
-todos os arquivos juntos e com os mesmos nomes.
+`bin/check.mjs` do cron), foi interrompido à força ou só leu o banco (o
+`bin/export.mjs` os deixa vazios). Eles podem guardar os preços mais recentes,
+então copie-os também; o `*` acima já faz isso. Ao restaurar, mantenha todos os
+arquivos juntos e com os mesmos nomes.
 
 ## Limitações
 

@@ -191,8 +191,8 @@ cp data/mercado.db* ~/Backups/mercado-$(date +%F)/
 
 Stopping the server puts everything in `mercado.db`. If `mercado.db-wal` and
 `mercado.db-shm` are still there, something else has the database open (a cron
-`bin/check.mjs`) or was killed. They hold the newest prices, so copy them too;
-the `*` above does. Restore all the files together, with the same names.
+`bin/check.mjs`), was killed, or only read it (`bin/export.mjs` leaves them
+empty). They can hold the newest prices, so copy them too; the `*` above does. Restore all the files together, with the same names.
 
 To start over: delete `data/mercado.db`. To start over *safely*:
 `MT_DB=/tmp/scratch.db npm start`.
