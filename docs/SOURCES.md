@@ -106,7 +106,8 @@ tells you the exact fix command.
 The browser is launched **once** and reused (`browserPromise` is a memoised
 promise, so concurrent callers share one launch). A `disconnected` listener nulls
 the cache so a crashed browser is relaunched on the next poll instead of being
-handed out broken.
+handed out broken. A failed launch is not cached either: the item that hit it
+fails, and the next one tries again.
 
 ### Per-page context
 

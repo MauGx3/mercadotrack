@@ -18,6 +18,12 @@ change to it will be additive and announced here.
   configuration, development guide, development history, roadmap.
 - Portuguese README (`README.pt-BR.md`) alongside the English one.
 
+### Fixed
+
+- One failed browser launch no longer fails every check until the server restarts,
+  which auto-paused the whole watchlist after 8 cycles. The next check launches
+  again.
+
 ### Known issues
 
 - The browser adapter's JSON-LD and DOM extraction layers have not been executed
