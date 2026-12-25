@@ -45,6 +45,10 @@ If you have Chrome installed, the adapter normally falls back to it — but the
 fallback only happens *after* the Playwright attempt fails, so you will still see
 this message once in the logs.
 
+No restart is needed after the fix: each check tries the launch again. Items that
+were already auto-paused have to be
+[re-enabled](#an-item-stopped-updating-and-shows-a-red-badge).
+
 ### `Could not read a price (title: Just a moment...)`
 
 The bot challenge was not cleared. The browser got the interstitial, not the

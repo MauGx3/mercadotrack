@@ -55,7 +55,7 @@ other two fail, and `parsePrice` is reused for its money strings.
 
 ### 3. Retry a failed launch once, with a clear diagnostic
 
-A transient browser launch failure currently fails the whole cycle. One retry
+A transient browser launch failure currently fails the item that hit it. One retry
 after a 2 s pause would absorb most of it. When both attempts fail, the error
 should name the exact remedy (`npm run setup` vs "Chrome is running with a
 profile lock").
