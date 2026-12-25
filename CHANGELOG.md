@@ -16,14 +16,11 @@ change to it will be additive and announced here.
 
 - Documentation set: architecture, data model, sources, alerts, HTTP API,
   configuration, development guide, development history, roadmap.
+- Retry after a failed browser launch: the next check launches again. One failure
+  used to fail every check until the server restarted, which auto-paused the whole
+  watchlist after 8 cycles.
 - Portuguese README (`README.pt-BR.md`) alongside the English one.
 - CLI command to export one tracked item's complete price history as JSON.
-
-### Fixed
-
-- One failed browser launch no longer fails every check until the server restarts,
-  which auto-paused the whole watchlist after 8 cycles. The next check launches
-  again.
 
 ### Known issues
 
