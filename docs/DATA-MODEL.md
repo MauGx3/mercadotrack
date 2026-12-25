@@ -9,6 +9,9 @@ ships inside Node 22.5+.
 - The directory is created on first import if it does not exist.
 - The database is opened in **WAL** mode with **`foreign_keys = ON`** so the
   `ON DELETE CASCADE` rules actually fire.
+- **`busy_timeout = 5000`** is set first, so a second process (a cron
+  `bin/check.mjs`, for example) waits up to 5 s for a write lock instead of
+  failing at once with `database is locked`.
 
 Two `node:sqlite` quirks leak into the code and are worth knowing before you
 touch it:
@@ -83,9 +86,21 @@ history starts on the day the item was added.
 | `reviews` | INTEGER | Review count, when present. |
 | `source` | TEXT | Which adapter produced it: `browser` or `api`. Essential when debugging a source-specific regression. |
 
-Index: `idx_snap_item_ts ON snapshots(item_id, ts)` — every read is
-"one item, ordered by time", so this covers the chart, `lastSnapshot` and
-`history`.
+Two indexes, one per way of reading an item:
+
+- `idx_snap_item_ts ON snapshots(item_id, ts)` — "one item, ordered by time":
+  the chart, `history` and `lastSnapshot`. Rows with the same `ts` are ordered
+  by `id`, so the one stored last counts as the latest.
+- `idx_snap_item_price ON snapshots(item_id, price, ts)` — "one item, ordered by
+  price": `statsFor` and `medianPrice`. It holds every column they need, so
+  neither touches the table.
+
+The price index is what keeps `GET /api/items` fast. With 100 items and a year of
+hourly snapshots (876,000 rows) the request takes about 0.3 s instead of 6 s, and
+`node:sqlite` is synchronous, so every other request waits that long too. The
+cost is a file about 39% larger (101 MB → 140 MB in that example). An existing
+database gets the index on the first start after updating, once, in under a second
+at that size.
 
 ---
 
@@ -129,7 +144,7 @@ list explicit is what makes the storage layer swappable.
 | `history(itemId, since?)` | rows | Ascending by `ts`. |
 | `lastSnapshot(itemId)` | row \| `null` | |
 | `statsFor(itemId)` | `{n,min,max,avg,first_ts,last_ts}` | Ignores `NULL`/`0` prices. |
-| `medianPrice(itemId)` | number \| `null` | Computed in JS, not SQL. |
+| `medianPrice(itemId)` | number \| `null` | Reads only the middle one or two prices. Pass `n` from `statsFor()` as a second argument to skip counting again. |
 | `addAlert({itemId,kind,message,price})` | — | |
 | `listAlerts(limit)` | rows | Joined with item title/url. |
 | `unseenAlertCount()` | number | |
@@ -143,15 +158,13 @@ target_price, drop_pct, alert_low, active, last_checked, last_error,
 error_streak, url, ml_id`. Anything else is silently dropped. This blocks the
 HTTP layer from writing `id` or `created_at` if a client sends a crafted body.
 
-### `medianPrice` is deliberately not SQL
+### `medianPrice` reads the middle, not the history
 
-SQLite has no `MEDIAN` aggregate. Doing it in JS keeps the query trivial and
-lets us return the true middle for both odd and even counts:
-
-```js
-const mid = Math.floor(rows.length / 2);
-return rows.length % 2 ? rows[mid].price : (rows[mid - 1].price + rows[mid].price) / 2;
-```
+SQLite has no `MEDIAN` aggregate. Since `idx_snap_item_price` already holds the
+prices in order, the query skips to the middle with `LIMIT`/`OFFSET` and returns
+one row for an odd count or two for an even one; JS averages the two. Loading
+every price to pick the middle in JS gives the same number but blocks the server
+as the history grows.
 
 The **mean is never used** for the "is this a good price?" signal. One flash
 sale on a 90-day window can drag an average far enough to make an obviously bad

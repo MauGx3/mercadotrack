@@ -9,6 +9,7 @@ import {
   deleteItem,
   getItem,
   history,
+  lastSnapshot,
   listAlerts,
   listItems,
   markAlertsSeen,
@@ -66,8 +67,8 @@ async function readBody(req) {
 /** Decorate a stored item with the numbers the UI needs. */
 function withStats(item) {
   const stats = statsFor(item.id);
-  const last = history(item.id).at(-1) ?? null;
-  const median = medianPrice(item.id);
+  const last = lastSnapshot(item.id);
+  const median = medianPrice(item.id, stats.n);
   const current = last?.price ?? null;
 
   // Deal score: how far below the observed median today's price sits.
