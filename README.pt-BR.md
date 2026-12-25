@@ -198,6 +198,25 @@ bin/                    CLI: add, list, check, seed
 docs/                   documentação técnica
 ```
 
+## Backup
+
+O histórico fica em `data/mercado.db` (ou no caminho de `MT_DB`) e não pode ser
+recuperado se for apagado. Para fazer backup, pare o servidor, espere ele encerrar
+e copie o banco:
+
+```bash
+pkill -f server.mjs
+while pgrep -f server.mjs > /dev/null; do sleep 0.2; done
+mkdir -p ~/Backups/mercado-$(date +%F)
+cp data/mercado.db* ~/Backups/mercado-$(date +%F)/
+```
+
+Ao encerrar, o servidor deixa tudo em `mercado.db`. Se `mercado.db-wal` e
+`mercado.db-shm` ainda existirem, outro processo está com o banco aberto (um
+`bin/check.mjs` do cron) ou foi interrompido à força. Eles guardam os preços mais
+recentes, então copie-os também; o `*` acima já faz isso. Ao restaurar, mantenha
+todos os arquivos juntos e com os mesmos nomes.
+
 ## Limitações
 
 - **Sem histórico retroativo.** Ver a primeira seção. É a limitação central.

@@ -249,9 +249,10 @@ callers that arrive meanwhile join the same request.
 
 An open request keeps a Node process alive. What that means for each entry point:
 
-- `server.mjs` keeps running, so nothing changes. Stopping it drops the request.
+- `server.mjs` keeps running, so nothing changes. Stopping it waits up to 3 s for
+  the reply, then drops the request. A second Ctrl-C drops it at once.
 - `bin/check.mjs` ends with `process.exit()`, so it first waits up to 75 s for a
-  pending refresh, then exits and drops it.
+  pending refresh, then exits and drops it. Ctrl-C and `SIGTERM` cut that to 3 s.
 - `bin/add.mjs` prints its result, then stays until the refresh settles.
 
 ### When to prefer it
@@ -277,7 +278,8 @@ end up debugging the wrong adapter.
 activeSource()   // 'api' when configured and requested, else 'browser'
 fetchForItem(it) // dispatch + translate to the normalised shape
 search(q)        // dispatch; only the browser adapter implements it today
-closeBrowser()   // shutdown hook, called on SIGINT/SIGTERM
+closeBrowser()   // called when a command finishes
+closeSources()   // called on SIGINT/SIGTERM: closeBrowser() + a pending token refresh
 ```
 
 `auto` resolves to `api` only when `ml.clientId` **and** an access/refresh token

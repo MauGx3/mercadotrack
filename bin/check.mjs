@@ -5,7 +5,7 @@
  *   0 * * * * cd /path/to/mercadotrack && /usr/bin/env node bin/check.mjs >> data/check.log 2>&1
  */
 
-import { runOnce, state } from '../lib/poller.mjs';
+import { runOnce, state, stopAndExit } from '../lib/poller.mjs';
 import { closeBrowser, pendingRefresh } from '../lib/sources/index.mjs';
 import { config } from '../lib/config.mjs';
 import { limits, withTimeout } from '../lib/util.mjs';
@@ -14,6 +14,13 @@ const brl = (v) =>
   v == null ? '—' : new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
 
 const stamp = () => new Date().toLocaleString('pt-BR');
+
+for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143]]) {
+  process.on(signal, () => {
+    console.log(`[${stamp()}] interrompido, encerrando…`);
+    stopAndExit(code);
+  });
+}
 
 console.log(`[${stamp()}] checando itens (fonte: ${config.source})…`);
 

@@ -27,6 +27,16 @@ change to it will be additive and announced here.
 - An OAuth token refresh is waited on for at most 15 s but never aborted: a late
   reply still saves the new tokens, and simultaneous refreshes share one request.
   `bin/check.mjs` waits up to 75 s more for a pending refresh before exiting.
+- Stopping the server (Ctrl-C or `SIGTERM`) and `bin/check.mjs` finishing now
+  leave everything in `mercado.db`. Recent prices used to stay in the `-wal`
+  file, so a copy of `mercado.db` alone could miss them, or even be empty.
+- Ctrl-C no longer takes 3 s while a page is waiting for a check. A browser that
+  does not close holds up the exit for at most 2 s, and a second Ctrl-C exits at
+  once. A check cut short by the exit no longer counts as a failure of its item.
+- Ctrl-C during an API token refresh waits up to 3 s for the reply. Exiting before
+  it left the used-up refresh token in `config.json`, which forced a re-auth.
+- `bin/check.mjs` stops the same way on Ctrl-C or `SIGTERM`, with exit code 130 or
+  143. It used to blame the item being read, or leave prices in the `-wal` file.
 
 ### Known issues
 
