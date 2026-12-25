@@ -94,10 +94,10 @@ behaviour (spinner, no double-fire) is correct but opaque.
 them to the top — the dynamic form hides the dependency and costs a module
 lookup per add.
 
-### 9. Export history
+### 9. Export history (delivered)
 
-CSV or JSON per item, so the data is not trapped in a SQLite file. This matters
-because the history is irreplaceable.
+The [CLI](../README.md#from-the-terminal) exports a single item's full price
+history as JSON, including when tracking is paused.
 
 ### 10. Telegram `test` command
 

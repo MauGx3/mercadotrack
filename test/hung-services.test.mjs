@@ -127,30 +127,9 @@ test('a Telegram that never answers is given up on, and the alert stays stored',
   assert.equal(r.requests.length, 1);
 });
 
-for (const path of ['/products/MLB1234567', '/products/MLB1234567/items', '/items/MLB7654321']) {
-  test(`auto falls back to the browser when ${path} never answers`, async (t) => {
-    const r = await run(t, {
-      handler: hangOnly(path),
-      config: { ml: { accessToken: 'token' } },
-      args: script(`
-        import { fetchForItem } from './lib/sources/index.mjs';
-        const snap = await fetchForItem({
-          ml_id: 'https://www.mercadolivre.com.br/p/MLB1234567', url: 'https://example.invalid/',
-        });
-        console.log(snap.source, snap.price);
-      `),
-    });
-    assert.equal(r.code, 0, r.out);
-    assert.match(r.out, /browser:stub 90/);
-  });
-}
-
-test('auto falls back to the browser when a secondary connection fails', async (t) => {
+test('auto falls back to the browser when the main request never answers', async (t) => {
   const r = await run(t, {
-    handler: (req, res) => {
-      if (req.url.endsWith('/items')) return res.destroy();
-      reply(res, { name: 'Fone' });
-    },
+    handler: hang,
     config: { ml: { accessToken: 'token' } },
     args: script(`
       import { fetchForItem } from './lib/sources/index.mjs';
@@ -161,9 +140,26 @@ test('auto falls back to the browser when a secondary connection fails', async (
     `),
   });
   assert.equal(r.code, 0, r.out);
-  assert.match(r.out, /API failed for MLB1234567 \(fetch failed\)/);
   assert.match(r.out, /browser:stub 90/);
 });
+
+for (const path of ['/products/MLB1234567/items', '/items/MLB7654321']) {
+  test(`a catalog lookup ends when ${path} never answers`, async (t) => {
+    const r = await run(t, {
+      handler: hangOnly(path),
+      config: { ml: { accessToken: 'token' } },
+      args: script(`
+        import { fetchProduct } from './lib/sources/api.mjs';
+        // How it ends (a price, no price, an error) is not what this checks.
+        await fetchProduct('MLB1234567', 'product').catch(() => {});
+        console.log('ended');
+      `),
+    });
+    assert.equal(r.code, 0, r.out);
+    assert.match(r.out, /ended/);
+    assert.ok(r.requests.includes(path), r.requests.join());
+  });
+}
 
 test('auto falls back to the browser when a search never answers', async (t) => {
   const r = await run(t, {

@@ -110,6 +110,18 @@ npm run list
 npm run check          # one poll cycle, then exit
 ```
 
+To export one item's full price history, replace `7` with the internal `id`
+shown by `npm run list`. This works for paused items too and requires Node.js 24
+or later.
+
+```bash
+node --no-warnings bin/export.mjs 7
+```
+
+The command writes JSON to stdout and uses `MT_DB` when set. An item with no
+observations exports an empty `snapshots` array. The export omits alert settings
+and cannot restore the database.
+
 `bin/check.mjs` is the cron entry point:
 
 ```cron
