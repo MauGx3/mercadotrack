@@ -179,13 +179,20 @@ walkthrough: [`docs/SOURCES.md`](docs/SOURCES.md#apimjs).
 | Database | `data/mercado.db` (override with `MT_DB`) |
 | Config + tokens | `config.json` (override with `MT_CONFIG`) |
 
-Both are gitignored. To back up, copy the database — but stop the server first,
-or copy the `-wal` and `-shm` files along with it:
+Both are gitignored. To back up, stop the server, wait for it to exit, and copy
+the database:
 
 ```bash
 pkill -f server.mjs
-cp data/mercado.db ~/Backups/mercado-$(date +%F).db
+while pgrep -f server.mjs > /dev/null; do sleep 0.2; done
+mkdir -p ~/Backups/mercado-$(date +%F)
+cp data/mercado.db* ~/Backups/mercado-$(date +%F)/
 ```
+
+Stopping the server puts everything in `mercado.db`. If `mercado.db-wal` and
+`mercado.db-shm` are still there, something else has the database open (a cron
+`bin/check.mjs`), was killed, or only read it (`bin/export.mjs` leaves them
+empty). They can hold the newest prices, so copy them too; the `*` above does. Restore all the files together, with the same names.
 
 To start over: delete `data/mercado.db`. To start over *safely*:
 `MT_DB=/tmp/scratch.db npm start`.

@@ -194,9 +194,16 @@ readers and one writer, so concurrent reads are fine.
 
 ```bash
 pkill -f server.mjs
-mv data/mercado.db data/mercado.backup.db
+while pgrep -f server.mjs > /dev/null; do sleep 0.2; done
+old=data/old-$(date +%F-%H%M%S)
+mkdir -p "$old"
+mv data/mercado.db* "$old"/
 npm start
 ```
+
+Wait for the server to exit, and move `mercado.db-wal` and `mercado.db-shm` too if
+they are there: they can hold the newest prices. Keep the files together, with the
+same names.
 
 Never `rm` the database as a first move — the price history cannot be
 regenerated.

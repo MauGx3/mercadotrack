@@ -18,8 +18,8 @@ import {
   unseenAlertCount,
 } from './lib/db.mjs';
 import { parseTarget, titleFromUrl } from './lib/mltarget.mjs';
-import { checkItem, runOnce, startScheduler, stopScheduler, state } from './lib/poller.mjs';
-import { activeSource, closeBrowser, search } from './lib/sources/index.mjs';
+import { checkItem, runOnce, startScheduler, state, stopAndExit, stopScheduler } from './lib/poller.mjs';
+import { activeSource, search } from './lib/sources/index.mjs';
 import { withTimeout } from './lib/util.mjs';
 
 const ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)));
@@ -357,11 +357,13 @@ server.listen(port, '127.0.0.1', () => {
 });
 
 async function shutdown() {
-  console.log('\n[server] encerrando...');
-  stopScheduler();
-  await closeBrowser().catch(() => {});
-  server.close(() => process.exit(0));
-  setTimeout(() => process.exit(0), 3000).unref();
+  if (!state.stopping) {
+    console.log('\n[server] encerrando...');
+    server.close();
+    // Or a page waiting for a long check would keep its connection open.
+    server.closeAllConnections();
+  }
+  await stopAndExit(0);
 }
 
 process.on('SIGINT', shutdown);
