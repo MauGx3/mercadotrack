@@ -297,12 +297,17 @@ const hostOf = (value) => {
  *     readBody parses JSON regardless of Content-Type) can add items, run
  *     checks or stop the scheduler;
  *   - DNS rebinding points an attacker hostname at 127.0.0.1 and reads the
- *     watchlist as if same-origin.
+ *     watchlist as if same-origin;
+ *   - a cross-site GET (an <img> pointing at /api/search) sends no Origin and
+ *     can start a scrape, even though the page cannot read the answer.
  * Requiring a loopback Host defeats rebinding; requiring a loopback Origin on
- * writes defeats cross-site requests. curl and the CLI send no Origin.
+ * writes defeats cross-site writes; refusing "Sec-Fetch-Site: cross-site"
+ * covers reads. curl and the CLI send neither header, and old browsers omit
+ * Sec-Fetch-Site, so a missing header is allowed.
  */
 function isLocalRequest(req) {
   if (!LOCAL_HOSTS.has(hostOf(req.headers.host ?? ''))) return false;
+  if (req.headers['sec-fetch-site'] === 'cross-site') return false;
   if (req.method === 'GET' || req.method === 'HEAD') return true;
   const origin = req.headers.origin;
   if (origin == null) return true;

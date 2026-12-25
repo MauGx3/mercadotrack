@@ -153,7 +153,8 @@ node bin/check.mjs        # uma passada única; ideal para cron
 
 Para exportar todo o histórico de preços de um item, troque o `7` pelo `id`
 interno exibido por `node bin/list.mjs`. O comando funciona também para itens
-pausados e requer Node.js 24 ou superior.
+pausados e requer Node.js 22.12 ou superior (23.2 ou superior na linha 23). Nas
+versões 22.12, 23.2 e 23.3, passe também `--experimental-sqlite`.
 
 ```bash
 node --no-warnings bin/export.mjs 7
